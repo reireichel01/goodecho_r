@@ -1,4 +1,6 @@
 import json
+import matplotlib
+matplotlib.rcParams['font.family'] = 'AppleGothic'
 import matplotlib.pyplot as plt
 import matplotlib.animation as animation
 import matplotlib.patches as mpatches
@@ -83,16 +85,20 @@ def make_video(records):
     ax_bar.set_title("本日のストレス", fontsize=11)
 
     def update(frame_idx):
+        frame_idx = min(frame_idx, len(all_days) - 1)
         day = all_days[frame_idx]
         today = day_map[day]
 
-        for pid in personas:
-            rec = today.get(pid, {})
-            history_private[pid].append(rec.get("private_stress", np.nan))
-            history_public[pid].append(rec.get("public_stress", np.nan))
-            history_happy[pid].append(rec.get("happiness", np.nan))
+        # 既に記録済みなら追加しない（2重呼び出し対策）
+        if len(history_private[personas[0]]) <= frame_idx:
+            for pid in personas:
+                rec = today.get(pid, {})
+                history_private[pid].append(rec.get("private_stress", np.nan))
+                history_public[pid].append(rec.get("public_stress", np.nan))
+                history_happy[pid].append(rec.get("happiness", np.nan))
 
-        days_so_far = all_days[:frame_idx + 1]
+        n = frame_idx + 1
+        days_so_far = all_days[:n]
 
         for ax in [ax_stress, ax_happy, ax_gap]:
             ax.cla()
@@ -108,7 +114,7 @@ def make_video(records):
         # ストレス推移
         ax_stress.set_title("内心ストレス推移", fontsize=11, color="#C9D1D9")
         for pid in personas:
-            vals = history_private[pid]
+            vals = history_private[pid][:n]
             ax_stress.plot(days_so_far, vals, color=PERSONA_COLORS[pid], linewidth=1.4, alpha=0.85)
         ax_stress.set_ylim(0, 10.5)
         ax_stress.set_xlim(1, 50)
@@ -118,7 +124,7 @@ def make_video(records):
         # 幸福度推移
         ax_happy.set_title("幸福度推移", fontsize=11, color="#C9D1D9")
         for pid in personas:
-            vals = history_happy[pid]
+            vals = history_happy[pid][:n]
             ax_happy.plot(days_so_far, vals, color=PERSONA_COLORS[pid], linewidth=1.4, alpha=0.85)
         ax_happy.set_ylim(0, 10.5)
         ax_happy.set_xlim(1, 50)
@@ -130,7 +136,7 @@ def make_video(records):
         for pid in personas:
             gaps = [
                 (p - u) if not (np.isnan(p) or np.isnan(u)) else np.nan
-                for p, u in zip(history_private[pid], history_public[pid])
+                for p, u in zip(history_private[pid][:n], history_public[pid][:n])
             ]
             ax_gap.plot(days_so_far, gaps, color=PERSONA_COLORS[pid], linewidth=1.4, alpha=0.85)
         ax_gap.set_ylim(-2, 8)
@@ -181,9 +187,10 @@ def make_video(records):
         fig, update, frames=len(all_days), interval=400, repeat=False
     )
 
-    writer = animation.FFMpegWriter(fps=2, bitrate=1800)
-    print(f"動画を保存中: {OUTPUT_VIDEO}")
-    ani.save(str(OUTPUT_VIDEO), writer=writer)
+    output_gif = OUTPUT_VIDEO.with_suffix(".gif")
+    writer = animation.PillowWriter(fps=2)
+    print(f"GIF保存中: {output_gif}")
+    ani.save(str(output_gif), writer=writer)
     print("完了")
     plt.close()
 
