@@ -2,5 +2,16 @@ __pycache__/
 *.pyc
 .DS_Store
 **/.DS_Store
+
+# 環境変数・秘匿情報
+.env
+.env.*
+*.env
+secrets.json
+credentials.json
+config.local.*
+
+# データ・大容量ファイル
 output/daily_report.jsonl
 output/*.gif
+*.zip
