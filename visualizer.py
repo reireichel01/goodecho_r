@@ -1,6 +1,13 @@
 import json
 import matplotlib
-matplotlib.rcParams['font.family'] = 'AppleGothic'
+import matplotlib.font_manager as fm
+
+# ヒラギノ角ゴシックを登録して日本語フォントとして使用
+_JP_FONT_PATH = "/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc"
+fm.fontManager.addfont(_JP_FONT_PATH)
+_jp_prop = fm.FontProperties(fname=_JP_FONT_PATH)
+matplotlib.rcParams['font.family'] = _jp_prop.get_name()
+
 import matplotlib.pyplot as plt
 import matplotlib.animation as animation
 import matplotlib.patches as mpatches
